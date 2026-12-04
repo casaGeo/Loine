@@ -18,6 +18,7 @@
      CALL loine_admin.switch_installation('pgr_20261124', p_old => 'drop'); -- old pgr is dropped
      CALL loine_admin.switch_installation('pgr_20250510');                   -- switch back
      CALL loine_admin.drop_installation('pgr_20250510');
+     CALL loine_admin.drop_installation('pgr', p_active => TRUE);           -- no space for two installations
 
  The routing functions name their schema in the function body (pgr.…). Tables, indexes and partitions follow a
  rename through their OIDs, the functions do not. switch_installation therefore rewrites the function bodies of both
@@ -439,6 +440,16 @@ DECLARE
     v_new TEXT;
     v_n   INTEGER := 0;
 BEGIN
+    -- SQL functions with BEGIN ATOMIC store their body bound to OIDs, not as text; rewriting them would be wrong.
+    -- LOINE does not use them; stop (and roll back the switch) if one turns up.
+    SELECT STRING_AGG(p.oid::REGPROCEDURE::TEXT, ', ') INTO v_def
+    FROM pg_proc p
+    WHERE p.pronamespace = p_schema::REGNAMESPACE
+      AND p.prosqlbody IS NOT NULL;
+    IF v_def IS NOT NULL THEN
+        RAISE EXCEPTION 'Loine: % contains SQL functions with BEGIN ATOMIC, which cannot be adjusted: %', p_schema, v_def
+            USING HINT = 'LOINE functions must use a text body (AS followed by a dollar-quoted string).';
+    END IF;
     FOR r IN
         SELECT p.oid
         FROM pg_proc p
@@ -598,6 +609,8 @@ BEGIN
                 RAISE EXCEPTION 'Loine: the previous installation pgr cannot be dropped, other objects depend on it: %', v_dep
                     USING HINT = 'Keep it (p_old => ''keep'') or remove the dependent objects first.';
             END IF;
+            -- take over the privileges before the old installation is gone
+            PERFORM loine_admin._copy_privileges('pgr', p_schema);
             DROP SCHEMA pgr CASCADE;
             INSERT INTO loine_admin.installation_history (schema_name, action, delivery_date, loine_version, countries, note)
             VALUES ('pgr', 'dropped', i.delivery_date, i.loine_version, STRING_TO_ARRAY(i.countries, ', '),
@@ -630,9 +643,11 @@ END;
 $$;
 
 --======================================================================================================================
--- Drop an installation that is not active
+-- Drop an installation. The active installation pgr only with p_active => TRUE: for a database without space for two
+-- installations (LOINE is then unavailable until a delivery is switched to pgr; its privileges are lost).
 --======================================================================================================================
-CREATE OR REPLACE PROCEDURE loine_admin.drop_installation(p_schema TEXT)
+DROP PROCEDURE IF EXISTS loine_admin.drop_installation(TEXT);
+CREATE OR REPLACE PROCEDURE loine_admin.drop_installation(p_schema TEXT, p_active BOOLEAN DEFAULT FALSE)
     LANGUAGE plpgsql
 AS
 $$
@@ -640,12 +655,18 @@ DECLARE
     i     RECORD;
     v_dep TEXT;
 BEGIN
-    IF p_schema IS NULL OR p_schema !~ '^pgr_[0-9]{8}(_[0-9]+)?$' THEN
-        RAISE EXCEPTION 'Loine: % is not the name of an inactive installation (pgr_YYYYMMDD or pgr_YYYYMMDD_n)', p_schema
-            USING HINT = 'The active installation pgr cannot be dropped here.';
+    IF p_schema = 'pgr' AND NOT COALESCE(p_active, FALSE) THEN
+        RAISE EXCEPTION 'Loine: pgr is the active installation'
+            USING HINT = 'Switch to another installation first, or drop it with p_active => TRUE (LOINE is then unavailable until a delivery is switched to pgr).';
+    END IF;
+    IF p_schema IS NULL OR p_schema !~ '^pgr(_[0-9]{8}(_[0-9]+)?)?$' THEN
+        RAISE EXCEPTION 'Loine: % is not the name of an installation (pgr, pgr_YYYYMMDD or pgr_YYYYMMDD_n)', p_schema;
     END IF;
     IF TO_REGNAMESPACE(p_schema) IS NULL THEN
         RAISE EXCEPTION 'Loine: schema % does not exist', p_schema;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM loine_admin.installations() x WHERE x.schema_name = p_schema) THEN
+        RAISE EXCEPTION 'Loine: % is not a LOINE installation (no table loine_installed)', p_schema;
     END IF;
     SELECT STRING_AGG(d.object || ' → ' || d.depends_on, '; ') INTO v_dep FROM loine_admin.dependents(p_schema) d;
     IF v_dep IS NOT NULL THEN

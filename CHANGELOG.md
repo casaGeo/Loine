@@ -7,6 +7,8 @@ All changes to the Loine functions. The Loine version changes only when the func
 - `cgo_path` with `pedestrian` returned no route. Routes on foot are now calculated at walking speed (5 km/h, as in the isolines), and every road can be walked in both directions.
 - `cgo_costmatrix` with `pedestrian` and `time` returned travel times by car. It now uses walking speed as well.
 - Self-test for the sample data (`sample/windhoek_test.sql`).
+- `install/loine_admin.sql`: `drop_installation` can drop the active installation with `p_active => TRUE`, for databases without space for two installations. `switch_installation` takes over the privileges on `pgr` before the previous installation is dropped (`p_old => 'drop'`).
+- `install/loine_install.sql`: `pgr.loine_installed` gets the columns `prepared_year`, `attribution_de` and `attribution_en` (attribution of the data sources); country codes are `VARCHAR`.
 
 Data format: 1 (unchanged).
 

@@ -83,6 +83,7 @@ Other administration commands:
 SELECT * FROM loine_admin.installations();                 -- all installations in the database
 CALL loine_admin.switch_installation('pgr_20250510');      -- switch back to an earlier installation
 CALL loine_admin.drop_installation('pgr_20250510');        -- drop an inactive installation
+CALL loine_admin.drop_installation('pgr', p_active => TRUE); -- drop the active installation, if there is no space for two
 ```
 
 After switching, applications should reconnect to the database.

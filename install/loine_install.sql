@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS pgr.partition
 
 CREATE TABLE IF NOT EXISTS pgr.cluster
 (
-    country_code CHAR(2),
+    country_code VARCHAR,
     partition_id VARCHAR,
     cluster_id   VARCHAR,
     geom         GEOMETRY,
@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS pgr.edges
     id            BIGINT,
     source        BIGINT,
     target        BIGINT,
-    source_id     DOUBLE PRECISION,
+    source_id       DOUBLE PRECISION,
     speed_cat     INTEGER,
     street_cat    INTEGER,
     cost_distance INTEGER,
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS pgr.grids
     cluster_id              TEXT,
     source                  BIGINT,
     target                  BIGINT,
-    source_id               DOUBLE PRECISION,
+    source_id                 DOUBLE PRECISION,
     gitter_id_              TEXT,
     grid_1km                TEXT,
     grid_distance           INTEGER,
@@ -113,11 +113,8 @@ $$
     BEGIN
         FOREACH t IN ARRAY ARRAY ['edges', 'grids']
             LOOP
-                IF EXISTS (SELECT 1
-                           FROM information_schema.columns
-                           WHERE table_schema = 'pgr'
-                             AND table_name = t
-                             AND column_name = 'link_id') THEN
+                IF EXISTS (SELECT 1 FROM information_schema.columns
+                           WHERE table_schema = 'pgr' AND table_name = t AND column_name = 'link_id') THEN
                     EXECUTE FORMAT('ALTER TABLE pgr.%I RENAME COLUMN link_id TO source_id', t);
                     RAISE NOTICE 'Loine: pgr.%.link_id renamed to source_id', t;
                 END IF;
@@ -128,7 +125,7 @@ $$;
 -- Installed countries
 CREATE TABLE IF NOT EXISTS pgr.loine_installed
 (
-    country        CHAR(2) PRIMARY KEY,
+    country        VARCHAR PRIMARY KEY,
     source         TEXT,
     source_version TEXT,
     run_id         BIGINT,
@@ -137,10 +134,13 @@ CREATE TABLE IF NOT EXISTS pgr.loine_installed
     installed_at   TIMESTAMPTZ NOT NULL DEFAULT CLOCK_TIMESTAMP()
 );
 -- Region and projection (older installations without these columns are Europe, EPSG:3035)
-ALTER TABLE pgr.loine_installed
-    ADD COLUMN IF NOT EXISTS region TEXT NOT NULL DEFAULT 'europa';
-ALTER TABLE pgr.loine_installed
-    ADD COLUMN IF NOT EXISTS srid INTEGER NOT NULL DEFAULT 3035;
+ALTER TABLE pgr.loine_installed ADD COLUMN IF NOT EXISTS region TEXT NOT NULL DEFAULT 'europa';
+ALTER TABLE pgr.loine_installed ADD COLUMN IF NOT EXISTS srid INTEGER NOT NULL DEFAULT 3035;
+-- Year of preparation and attribution (copyright and licence notices of the data sources and of casaGeo).
+-- Keep these notices when passing on the data (ODbL 1.0 section 4.2, CC BY 4.0, dl-de/by-2-0); older dumps: NULL
+ALTER TABLE pgr.loine_installed ADD COLUMN IF NOT EXISTS prepared_year INTEGER;
+ALTER TABLE pgr.loine_installed ADD COLUMN IF NOT EXISTS attribution_de TEXT;
+ALTER TABLE pgr.loine_installed ADD COLUMN IF NOT EXISTS attribution_en TEXT;
 
 -- Street categories per data source and mode of transport (read by pgr._mode_category)
 --   buffer_cats  buffer around start and end
@@ -195,10 +195,10 @@ ON CONFLICT (source, mode) DO UPDATE SET buffer_cats = EXCLUDED.buffer_cats,
 -- and category. Filled by CALL pgr.loine_build_net_level() in pgr.loine_finalize.
 CREATE TABLE IF NOT EXISTS pgr.net_level
 (
-    budget     BIGINT NOT NULL, -- edges per preselection (base network + local preselection)
-    min_global BIGINT NOT NULL, -- edges of the base network that are always loaded
-    base_cat   INTEGER,         -- highest category of the backbone (NULL: no backbone)
-    global_n   BIGINT NOT NULL, -- edges of the base network
+    budget     BIGINT  NOT NULL,   -- edges per preselection (base network + local preselection)
+    min_global BIGINT  NOT NULL,   -- edges of the base network that are always loaded
+    base_cat   INTEGER,            -- highest category of the backbone (NULL: no backbone)
+    global_n   BIGINT  NOT NULL,   -- edges of the base network
     built_at   TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -218,19 +218,36 @@ CREATE TABLE IF NOT EXISTS pgr.net_density_cluster
     PRIMARY KEY (cluster_id, street_cat)
 );
 
+-- Area keys may be longer than two characters since 30.11.2026 (subdivisions such as de_sh, ca_qc):
+-- widen CHAR(2) columns of existing installations, drop the old procedure signature
+DO
+$$
+    BEGIN
+        IF (SELECT data_type FROM information_schema.columns
+            WHERE table_schema = 'pgr' AND table_name = 'cluster' AND column_name = 'country_code') = 'character' THEN
+            ALTER TABLE pgr.cluster ALTER COLUMN country_code TYPE VARCHAR;
+        END IF;
+        IF (SELECT data_type FROM information_schema.columns
+            WHERE table_schema = 'pgr' AND table_name = 'loine_installed' AND column_name = 'country') = 'character' THEN
+            ALTER TABLE pgr.loine_installed ALTER COLUMN country TYPE VARCHAR;
+        END IF;
+    END
+$$;
+DROP PROCEDURE IF EXISTS pgr.loine_install_country(CHAR, BOOLEAN);
+
 --======================================================================================================================
 -- Install a country
 --======================================================================================================================
 CREATE OR REPLACE PROCEDURE pgr.loine_install_country(
-    p_country CHAR(2),
-    p_drop_import BOOLEAN DEFAULT TRUE -- drop schema loine_<country> after the installation
+    p_country     VARCHAR,
+    p_drop_import BOOLEAN DEFAULT TRUE   -- drop schema loine_<country> after the installation
 )
     LANGUAGE plpgsql
 AS
 $$
 DECLARE
-    v_country CHAR(2)     := LOWER(p_country);
-    v_imp     TEXT        := 'loine_' || LOWER(p_country);
+    v_country VARCHAR := LOWER(p_country);
+    v_imp     TEXT    := 'loine_' || LOWER(p_country);
     m         RECORD;
     v_region  TEXT;
     v_srid    INTEGER;
@@ -243,13 +260,21 @@ BEGIN
             USING HINT = 'Restore the dump of the country with pg_restore first.';
     END IF;
 
+    -- a country and its own subdivisions overlap (de and de_sh): roads and cells would be duplicated
+    IF EXISTS (SELECT 1 FROM pgr.loine_installed
+               WHERE country LIKE v_country || '\_%' OR v_country LIKE country || '\_%') THEN
+        RAISE EXCEPTION 'This database already contains % or one of its subdivisions or parent country: %', UPPER(v_country),
+            (SELECT STRING_AGG(UPPER(country), ', ') FROM pgr.loine_installed
+             WHERE country LIKE v_country || '\_%' OR v_country LIKE country || '\_%');
+    END IF;
+
     EXECUTE FORMAT('SELECT * FROM %I.meta', v_imp) INTO m;
     RAISE NOTICE 'Loine: installing % (%, %), run %', UPPER(v_country), UPPER(m.source),
         COALESCE(m.source_version, 'data version not specified'), m.run_id;
 
     -- Region and projection (older dumps without these values are Europe, EPSG:3035)
-    v_region := COALESCE(TO_JSONB(m) ->> 'region', 'europa');
-    v_srid := COALESCE((TO_JSONB(m) ->> 'srid')::INTEGER, 3035);
+    v_region := COALESCE(TO_JSONB(m)->>'region', 'europa');
+    v_srid := COALESCE((TO_JSONB(m)->>'srid')::INTEGER, 3035);
     IF NOT EXISTS (SELECT 1 FROM spatial_ref_sys WHERE srid = v_srid) THEN
         RAISE EXCEPTION 'Projection % is missing in spatial_ref_sys', v_srid
             USING HINT = 'Run loine_install.sql again.';
@@ -302,17 +327,15 @@ BEGIN
     EXECUTE FORMAT('INSERT INTO pgr.cluster SELECT country_code, partition_id, cluster_id, geom FROM %I.cluster
                     ON CONFLICT DO NOTHING', v_imp);
 
-    INSERT INTO pgr.loine_installed (country, source, source_version, run_id, edges, grids, region, srid)
-    VALUES (v_country, m.source, m.source_version, m.run_id, m.edges, m.grids, v_region, v_srid)
+    INSERT INTO pgr.loine_installed (country, source, source_version, run_id, edges, grids, region, srid,
+                                     prepared_year, attribution_de, attribution_en)
+    VALUES (v_country, m.source, m.source_version, m.run_id, m.edges, m.grids, v_region, v_srid,
+            (TO_JSONB(m)->>'prepared_year')::INTEGER, TO_JSONB(m)->>'attribution_de', TO_JSONB(m)->>'attribution_en')
     ON CONFLICT (country) DO UPDATE
-        SET source         = EXCLUDED.source,
-            source_version = EXCLUDED.source_version,
-            run_id         = EXCLUDED.run_id,
-            edges          = EXCLUDED.edges,
-            grids          = EXCLUDED.grids,
-            region         = EXCLUDED.region,
-            srid           = EXCLUDED.srid,
-            installed_at   = CLOCK_TIMESTAMP();
+        SET source = EXCLUDED.source, source_version = EXCLUDED.source_version, run_id = EXCLUDED.run_id,
+            edges = EXCLUDED.edges, grids = EXCLUDED.grids, region = EXCLUDED.region, srid = EXCLUDED.srid,
+            prepared_year = EXCLUDED.prepared_year, attribution_de = EXCLUDED.attribution_de,
+            attribution_en = EXCLUDED.attribution_en, installed_at = CLOCK_TIMESTAMP();
 
     IF p_drop_import THEN
         EXECUTE FORMAT('DROP SCHEMA %I CASCADE', v_imp);
@@ -356,17 +379,16 @@ BEGIN
     -- sort each tile by 1 km cell (CLUSTER on the parent table is not possible in a procedure)
     RAISE NOTICE 'Loine: sorting tables per tile';
     FOR r IN
-        SELECT c.relname                                                  AS part,
-               p.relname                                                  AS parent,
+        SELECT c.relname                                       AS part,
+               p.relname                                       AS parent,
                (SELECT ci.relname
                 FROM pg_index i
                          JOIN pg_class ci ON ci.oid = i.indexrelid
                          JOIN pg_inherits ii ON ii.inhrelid = i.indexrelid
                          JOIN pg_class pi ON pi.oid = ii.inhparent
                 WHERE i.indrelid = c.oid
-                  AND pi.relname = CASE p.relname
-                                       WHEN 'edges' THEN 'idx_pgr_edges_grid_1km'
-                                       ELSE 'idx_pgr_grids_grid_1km' END) AS idx
+                  AND pi.relname = CASE p.relname WHEN 'edges' THEN 'idx_pgr_edges_grid_1km'
+                                                  ELSE 'idx_pgr_grids_grid_1km' END) AS idx
         FROM pg_inherits h
                  JOIN pg_class c ON c.oid = h.inhrelid
                  JOIN pg_class p ON p.oid = h.inhparent
