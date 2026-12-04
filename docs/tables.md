@@ -100,7 +100,7 @@ A network can be prepared from any data source. For the Loine functions to run o
 - **Units:** lengths in metres, times in seconds, `x1`/`y1`/`x2`/`y2` in 100 m units in the regional projection.
 - **IDs:** edges and nodes unique across all countries in the database. IDs up to 10,005 are reserved for connecting the start and end points.
 - **Street categories** matching `pgr.loine_mode_category`, so that each mode of transport uses the right roads.
-- **Installed countries** in `pgr.loine_installed` with source (`source`) and projection (`srid`).
+- **Installed countries** in `pgr.loine_installed` with source (`source`) and projection (`srid`), plus year of preparation (`prepared_year`) and attribution (`attribution_de`, `attribution_en`). The attribution lists the rights and licences of the data sources and of the preparation; keep it whenever you pass on the data and in maps or reports made from it.
 - **Finalisation** with `CALL pgr.loine_finalize()`: indexes, sorting, statistics and the base network for routes.
 
 How speeds, turn times and the assignment of grid cells are determined is up to whoever prepares the network.

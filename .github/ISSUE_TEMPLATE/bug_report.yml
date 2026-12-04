@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a problem. Please do not post confidential data or extracts of licensed road networks.
+        Thank you for reporting a problem. Please describe the problem only: Loine does not accept external contributions, so code or text in issues is not taken over (see CONTRIBUTING.md). Do not post confidential data or extracts of licensed road networks. Security vulnerabilities: see SECURITY.md, not a public issue.
   - type: input
     id: loine-version
     attributes:
       label: Loine version
       description: "Output of `SELECT * FROM pgr.loine_info();`"
-      placeholder: "3.0.0"
+      placeholder: "3.0.5"
     validations:
       required: true
   - type: input
@@ -26,6 +26,17 @@ body:
     attributes:
       label: Country data
       description: Country (or countries) installed and data source (HERE or OpenStreetMap).
+  - type: dropdown
+    id: selftest
+    attributes:
+      label: Self-test with the sample data
+      description: "Result of `psql -f sample/windhoek_test.sql` in a database with the Windhoek sample data (see sample/README.md). If checks fail, paste the output under Actual result."
+      options:
+        - All checks passed
+        - Some checks failed
+        - Not run
+    validations:
+      required: true
   - type: textarea
     id: call
     attributes:
@@ -54,5 +65,5 @@ body:
       options:
         - label: I have searched the existing issues.
           required: true
-        - label: I have read the [ICLA](https://github.com/casaGeo/Loine/blob/main/ICLA.txt). Code or text I contribute in this issue may be used in Loine under its terms.
+        - label: This is not a security vulnerability (those go to info@casageo.de, see SECURITY.md).
           required: true

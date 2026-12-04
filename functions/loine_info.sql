@@ -10,7 +10,7 @@ AS
 $function$
     -- DESCRIPTION: Version of the installed Loine software, website, contact and license.
     --              Version and release date are set with every release (same version as in the file VERSION).
-SELECT '3.0.4',
+SELECT '3.0.5',
        DATE '2026-12-04',
        'https://www.casageo.de/loine.html',
        'info@casageo.de',

@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Documentation
+  - name: Feature requests and custom development
     url: https://www.casageo.de/loine.html
-    about: Installation, functions, modes of transport and examples.
+    about: Loine does not accept external contributions. For new functions or adapted versions, contact casaGeo (info@casageo.de).
   - name: Country data, commercial license and support
-    url: https://www.casageo.de/
-    about: Contact casaGeo Data + Services GmbH (info@casageo.de).
+    url: https://www.casageo.de/loine.html
+    about: Data preparation, commercial licenses and support packages from casaGeo Data + Services GmbH (info@casageo.de).
+  - name: Documentation
+    url: https://github.com/casaGeo/Loine#readme
+    about: Installation, functions, parameters and sample data.

@@ -1,0 +1,73 @@
+{
+    "srid": 990001,
+    "test": false,
+    "edges": 159126,
+    "grids": 199735,
+    "region": "afrika",
+    "sample": true,
+    "source": "osm",
+    "kacheln": 1,
+    "clusters": [
+        "N255E527",
+        "N255E528",
+        "N255E529",
+        "N256E527",
+        "N256E528",
+        "N256E529",
+        "N257E527",
+        "N257E528",
+        "N257E529"
+    ],
+    "overview": [
+        {
+            "grids": 199735,
+            "tiles": 1,
+            "source": "osm",
+            "country": "na",
+            "segments": 42018,
+            "country_name": "Namibia",
+            "source_version": "OSM 20261015"
+        },
+        {
+            "grids": 199735,
+            "tiles": 1,
+            "source": "osm",
+            "country": null,
+            "segments": 42018,
+            "country_name": "Total",
+            "source_version": null
+        }
+    ],
+    "countries": [
+        "na"
+    ],
+    "dump_file": "loine_pgr_20261015_osm_na_windhoek_sample.dump",
+    "net_level": {
+        "budget": 1000000,
+        "base_cat": 10,
+        "built_at": "2026-12-04T12:35:00.087132+01:00",
+        "global_n": 122909,
+        "min_global": 1000000
+    },
+    "data_format": 1,
+    "description": "Sample data for Loine: Windhoek (Namibia), 3 x 3 clusters of 10 km (30 x 30 km) around the city centre, cut from the delivery pgr_20261015 (OSM 20261015).",
+    "dump_sha256": "14f2565b299e4abec2c6612a25baed20e3ab3deaded969fb58b52cc3f1ee9b4d",
+    "exported_at": "2026-12-04T12:34:53.455708+01:00",
+    "schema_name": "pgr_20261015",
+    "delivery_date": "2026-10-15",
+    "loine_version": "3.0.3",
+    "countries_detail": [
+        {
+            "srid": 990001,
+            "edges": 159126,
+            "grids": 199735,
+            "region": "afrika",
+            "source": "osm",
+            "country": "na",
+            "prepared_year": 2026,
+            "attribution_de": "Straßennetz: © OpenStreetMap-Mitwirkende, Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/ (Datenstand: OSM 20261015).\nRaster: casaGeo Data + Services GmbH nach dem Muster des INSPIRE-Rasters; Gebietsgrenze und Auswahl der Zellen aus OpenStreetMap-Daten (© OpenStreetMap-Mitwirkende, ODbL 1.0).\nAufbereitet und verändert von casaGeo Data + Services GmbH, 2026: Aufbereitung des Straßennetzes (Segmente, Geschwindigkeiten, Abbiegekosten), Auswahl und Anbindung der Rasterzellen an das Straßennetz, Umprojektion nach EPSG:4326.\nLOINE-Straßennetz © casaGeo Data + Services GmbH 2026, bereitgestellt unter der Open Database License (ODbL) 1.0.",
+            "attribution_en": "Road network: © OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/ (data version: OSM 20261015).\nGrid: casaGeo Data + Services GmbH, following the pattern of the INSPIRE grid; area boundary and selection of cells from OpenStreetMap data (© OpenStreetMap contributors, ODbL 1.0).\nPrepared and modified by casaGeo Data + Services GmbH, 2026: preparation of the road network (segments, speeds, turn costs), selection of the grid cells and linking to the road network, reprojection to EPSG:4326.\nLOINE road network © casaGeo Data + Services GmbH 2026, made available under the Open Database License (ODbL) 1.0.",
+            "source_version": "OSM 20261015"
+        }
+    ]
+}

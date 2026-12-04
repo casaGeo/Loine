@@ -1,4 +1,4 @@
--- Loine 3.0.4 (2026-12-04) – routing functions
+-- Loine 3.0.5 (2026-12-04) – routing functions
 --
 -- SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-casaGeo-Commercial
 -- Copyright © 2026 casaGeo Data + Services GmbH – https://www.casageo.de/loine.html – info@casageo.de
@@ -4259,14 +4259,18 @@ BEGIN
     --------------------------------------------------------------------------------------
     -- cost/reverse_cost depending on calculation_type/mode_of_transport ----------------
     --------------------------------------------------------------------------------------
-    v_cost_col := CASE WHEN calculation_type = 'time' THEN 'cost_time' ELSE 'cost_distance' END;
+    -- pedestrian: walking speed 5 km/h (0.72 s per metre, as in the isolines), both directions
+    v_cost_col := CASE
+                      WHEN calculation_type = 'time' AND mode_of_transport = 'pedestrian' THEN '(cost_distance * 0.72)'
+                      WHEN calculation_type = 'time' THEN 'cost_time'
+                      ELSE 'cost_distance' END;
     v_reverse_cost := CASE
                           WHEN mode_of_transport IN ('pedestrian', 'no_mode') THEN v_cost_col
                           ELSE '-1'
         END;
 
     v_edges_sql := FORMAT(
-            'SELECT DISTINCT ON (id) id, source, target, %I::DOUBLE PRECISION AS cost, %s::DOUBLE PRECISION AS reverse_cost, x1, y1, x2, y2
+            'SELECT DISTINCT ON (id) id, source, target, %s::DOUBLE PRECISION AS cost, %s::DOUBLE PRECISION AS reverse_cost, x1, y1, x2, y2
              FROM pgr._preselection_costmatrix(%L, %L)
              ORDER BY id',
             v_cost_col, v_reverse_cost, input_table, mode_of_transport
@@ -4880,8 +4884,13 @@ CREATE OR REPLACE FUNCTION pgr.cgo_path(
 AS
 $function$
     -- DESCRIPTION : Create path based on to segments
+    --               pedestrian: walking speed 5 km/h (0.72 s per metre, as in the isolines) for time and
+    --               traffic, every edge can be walked in both directions.
 DECLARE
     choose_cost  VARCHAR;
+    v_reverse    VARCHAR;
+    v_time_expr  VARCHAR;
+    v_traf_expr  VARCHAR;
     ctrycode     VARCHAR(2);
     inner_limit  INTEGER DEFAULT 10000;
     start_time   TIMESTAMP;
@@ -4914,6 +4923,20 @@ BEGIN
                END AS choose_cost
     INTO choose_cost;
 
+    -- Cost of the edges for pgr_astar and of the route output (seconds, metres)
+    IF mode_of_transport = 'pedestrian' THEN
+        IF calculation_type IN ('time', 'traffic') THEN
+            choose_cost := '(cost_distance * 0.72)';
+        END IF;
+        v_reverse := choose_cost;
+        v_time_expr := 'net.cost_distance * 0.72';
+        v_traf_expr := 'net.cost_distance * 0.72';
+    ELSE
+        v_reverse := '-1';
+        v_time_expr := 'net.cost_time';
+        v_traf_expr := 'net.cost_traffic';
+    END IF;
+
     start_point := st_transform(st_setsrid(st_makepoint(start_lon, start_lat), 4326), pgr._srid());
     end_point := st_transform(st_setsrid(st_makepoint(end_lon, end_lat), 4326), pgr._srid());
 
@@ -4931,30 +4954,31 @@ BEGIN
                    0::BIGINT      AS route_distance,
                    0::NUMERIC     AS route_traffic,
                    NULL::GEOMETRY AS geom;
-    ELSIF mode_of_transport IN ('car', 'care', 'card', 'caro', 'carl')
+    ELSIF mode_of_transport IN ('car', 'care', 'card', 'caro', 'carl', 'pedestrian')
     THEN
         -- Preselection only once: pgr_astar returns the nodes and edges of the route; costs and geometry then come
         -- from pgr.edges via the index on source, the start and end pieces again from _starting_segment /
         -- _ending_segment (virtual edges 1–5 and 10001–10005). No temporary table.
         -- DISTINCT ON (id): the preselection contains edges several times (buffer, rectangle and base network
         -- overlap); with duplicate edge ids pgr_astar returns wrong routes.
+        -- pedestrian: an edge can be walked against its direction, then its source is the next node of the route
+        -- (next_node); the join on source therefore uses both nodes.
         RETURN QUERY
             EXECUTE
             '
-            WITH route AS (SELECT r.node, r.edge
+            WITH route AS (SELECT r.node, LEAD(r.node) OVER (ORDER BY r.seq) AS next_node, r.edge
                            FROM pgr_astar(
                                     ''SELECT DISTINCT ON (id) id, source::bigint, target::bigint, ' || choose_cost || '::double precision AS cost,
-                                             -1 AS reverse_cost, x1, y1, x2, y2
+                                             ' || v_reverse || '::double precision AS reverse_cost, x1, y1, x2, y2
                                       FROM pgr._preselection_routes(' || v_start_lon || ',' || v_start_lat || ',' ||
             v_end_lon || ','
                 || v_end_lat || ',''''' || mode_of_transport || ''''',' || inner_limit || ')'',
-                                    1, 10001, true, 2) r
-                           WHERE r.edge > 0),
+                                    1, 10001, true, 2) r),
                  net AS (SELECT e.id, e.cost_time, e.cost_distance, e.cost_traffic, e.geom
-                         FROM route r
+                         FROM (SELECT * FROM route WHERE edge > 0) r
                                   CROSS JOIN LATERAL (SELECT e.id, e.cost_time, e.cost_distance, e.cost_traffic, e.geom
                                                       FROM pgr.edges e
-                                                      WHERE e.source = r.node AND e.id = r.edge
+                                                      WHERE e.source IN (r.node, r.next_node) AND e.id = r.edge
                                                       LIMIT 1) e
                          UNION ALL
                          SELECT ss.id, ss.cost_time, ss.cost_distance, ss.cost_traffic, ss.geom
@@ -4970,9 +4994,9 @@ BEGIN
                    SUM(route_traffic)::NUMERIC(10,2)    AS route_traffic,
                    ST_Union(ST_Transform(geom, 4326))   AS geom
             FROM (SELECT DISTINCT ON (net.id)
-                         net.cost_time / 60.0    AS route_time,
+                         ' || v_time_expr || ' / 60.0 AS route_time,
                          net.cost_distance       AS route_distance,
-                         net.cost_traffic / 60.0 AS route_traffic,
+                         ' || v_traf_expr || ' / 60.0 AS route_traffic,
                          net.geom
                   FROM net
                   WHERE geometrytype(net.geom) = ''LINESTRING'') AS route_segments;';
@@ -5217,7 +5241,7 @@ AS
 $function$
     -- DESCRIPTION: Version of the installed Loine software, website, contact and license.
     --              Version and release date are set with every release (same version as in the file VERSION).
-SELECT '3.0.4',
+SELECT '3.0.5',
        DATE '2026-12-04',
        'https://www.casageo.de/loine.html',
        'info@casageo.de',

@@ -50,14 +50,18 @@ BEGIN
     --------------------------------------------------------------------------------------
     -- cost/reverse_cost depending on calculation_type/mode_of_transport ----------------
     --------------------------------------------------------------------------------------
-    v_cost_col := CASE WHEN calculation_type = 'time' THEN 'cost_time' ELSE 'cost_distance' END;
+    -- pedestrian: walking speed 5 km/h (0.72 s per metre, as in the isolines), both directions
+    v_cost_col := CASE
+                      WHEN calculation_type = 'time' AND mode_of_transport = 'pedestrian' THEN '(cost_distance * 0.72)'
+                      WHEN calculation_type = 'time' THEN 'cost_time'
+                      ELSE 'cost_distance' END;
     v_reverse_cost := CASE
                           WHEN mode_of_transport IN ('pedestrian', 'no_mode') THEN v_cost_col
                           ELSE '-1'
         END;
 
     v_edges_sql := FORMAT(
-            'SELECT DISTINCT ON (id) id, source, target, %I::DOUBLE PRECISION AS cost, %s::DOUBLE PRECISION AS reverse_cost, x1, y1, x2, y2
+            'SELECT DISTINCT ON (id) id, source, target, %s::DOUBLE PRECISION AS cost, %s::DOUBLE PRECISION AS reverse_cost, x1, y1, x2, y2
              FROM pgr._preselection_costmatrix(%L, %L)
              ORDER BY id',
             v_cost_col, v_reverse_cost, input_table, mode_of_transport

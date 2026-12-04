@@ -1,0 +1,11 @@
+Countries: NA (sample Windhoek)
+Road network: © OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/ (data version: OSM 20261015).
+Grid: casaGeo Data + Services GmbH, following the pattern of the INSPIRE grid; area boundary and selection of cells from OpenStreetMap data (© OpenStreetMap contributors, ODbL 1.0).
+Prepared and modified by casaGeo Data + Services GmbH, 2026: preparation of the road network (segments, speeds, turn costs), selection of the grid cells and linking to the road network, reprojection to EPSG:4326.
+LOINE road network © casaGeo Data + Services GmbH 2026, made available under the Open Database License (ODbL) 1.0.
+
+Länder: NA (Beispiel Windhoek)
+Straßennetz: © OpenStreetMap-Mitwirkende, Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/ (Datenstand: OSM 20261015).
+Raster: casaGeo Data + Services GmbH nach dem Muster des INSPIRE-Rasters; Gebietsgrenze und Auswahl der Zellen aus OpenStreetMap-Daten (© OpenStreetMap-Mitwirkende, ODbL 1.0).
+Aufbereitet und verändert von casaGeo Data + Services GmbH, 2026: Aufbereitung des Straßennetzes (Segmente, Geschwindigkeiten, Abbiegekosten), Auswahl und Anbindung der Rasterzellen an das Straßennetz, Umprojektion nach EPSG:4326.
+LOINE-Straßennetz © casaGeo Data + Services GmbH 2026, bereitgestellt unter der Open Database License (ODbL) 1.0.
