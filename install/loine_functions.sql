@@ -1,4 +1,4 @@
--- Loine 3.0.3 (2026-11-25) – routing functions
+-- Loine 3.0.4 (2026-12-04) – routing functions
 --
 -- SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-casaGeo-Commercial
 -- Copyright © 2026 casaGeo Data + Services GmbH – https://www.casageo.de/loine.html – info@casageo.de
@@ -4330,6 +4330,9 @@ $function$
     --              between them in metres (offset_m). Uses the same point_connector row
     --              that _costmatrix_segment computes for snapping anyway - no new geometry
     --              calculation, only exposes existing intermediate results.
+    --              _costmatrix_segment returns x2/y2 in 100 m units of the regional
+    --              projection (as x1/y1 in pgr.edges); they are converted to metres here.
+    --              x_used/y_used and offset_m are therefore accurate to about 50 m.
     --              UNLIKE pgr._check_input_costmatrix it does NOT abort if a point finds no
     --              matching street within 1000 m, but shows x_used/y_used/offset_m = NULL
     --              for this point - intended as a diagnostic tool BEFORE a cgo_costmatrix
@@ -4392,9 +4395,10 @@ BEGIN
         SELECT p.node_id,
                ST_X(ST_Transform(ST_SetSRID(ST_MakePoint(p.lon, p.lat), pgr._srid()), 4326))          AS x_input,
                ST_Y(ST_Transform(ST_SetSRID(ST_MakePoint(p.lon, p.lat), pgr._srid()), 4326))          AS y_input,
-               ST_X(ST_Transform(ST_SetSRID(ST_MakePoint(cs.x2, cs.y2), pgr._srid()), 4326))          AS x_used,
-               ST_Y(ST_Transform(ST_SetSRID(ST_MakePoint(cs.x2, cs.y2), pgr._srid()), 4326))          AS y_used,
-               ROUND(ST_Distance(ST_MakePoint(p.lon, p.lat), ST_MakePoint(cs.x2, cs.y2))::NUMERIC, 1) AS offset_m
+               ST_X(ST_Transform(ST_SetSRID(ST_MakePoint(cs.x2 * 100, cs.y2 * 100), pgr._srid()), 4326)) AS x_used,
+               ST_Y(ST_Transform(ST_SetSRID(ST_MakePoint(cs.x2 * 100, cs.y2 * 100), pgr._srid()), 4326)) AS y_used,
+               ROUND(ST_Distance(ST_MakePoint(p.lon, p.lat),
+                                 ST_MakePoint(cs.x2 * 100, cs.y2 * 100))::NUMERIC, 1)                   AS offset_m
         FROM pts p
                  LEFT JOIN LATERAL pgr._costmatrix_segment(
                 p.point_id, p.lot_id, p.id_offset, p.lon, p.lat, v_street_cat
@@ -5213,8 +5217,8 @@ AS
 $function$
     -- DESCRIPTION: Version of the installed Loine software, website, contact and license.
     --              Version and release date are set with every release (same version as in the file VERSION).
-SELECT '3.0.3',
-       DATE '2026-11-25',
+SELECT '3.0.4',
+       DATE '2026-12-04',
        'https://www.casageo.de/loine.html',
        'info@casageo.de',
        'AGPL-3.0-only or commercial license (casaGeo Data + Services GmbH)';
