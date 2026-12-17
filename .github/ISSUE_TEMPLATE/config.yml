@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Bug reports
+    url: https://github.com/casaGeo/Loine/blob/main/SUPPORT.md#reporting-a-bug
+    about: Please send bug reports by email to info@casageo.de, not as GitHub issues.
   - name: Feature requests and custom development
     url: https://www.casageo.de/loine.html
     about: Loine does not accept external contributions. For new functions or adapted versions, contact casaGeo (info@casageo.de).

@@ -1,6 +1,6 @@
 **Loine does not accept external contributions.** Pull requests from outside casaGeo Data + Services GmbH are closed without review.
 
-- Bugs: please open an issue with the bug report form instead.
+- Bugs: please send a bug report to info@casageo.de instead (see [SUPPORT.md](../SUPPORT.md#reporting-a-bug)).
 - Security vulnerabilities: see [SECURITY.md](../SECURITY.md).
 - New functions or adapted versions: contact info@casageo.de.
 

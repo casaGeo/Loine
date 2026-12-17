@@ -8,7 +8,9 @@
 - [Loine website](https://www.casageo.de/loine.html): overview, prices and free country packages
 - [Loine installer](https://www.casageo.de/de/downloads.html): graphical installer for Linux and Windows, free to use (not open source)
 
-Bugs can be reported as issues with the bug report form. There is no guaranteed response time for issues.
+## Reporting a bug
+
+Send bug reports by email to **info@casageo.de** with the subject "Loine bug". Include the output of `SELECT * FROM pgr.loine_info();` and `SELECT version(), postgis_lib_version(), pgr_version();`, the installed countries and data source (HERE or OpenStreetMap), the result of the self-test with the sample data, and the SQL statement that shows the problem with the complete message. There is no guaranteed response time without a support contract.
 
 ## Support, data and licenses from casaGeo
 

@@ -192,7 +192,7 @@ All objects are created in the schema `pgr`, except the administration of comple
 
 ## Contributions
 
-Loine is developed exclusively by casaGeo Data + Services GmbH and does not accept external contributions; pull requests are closed without review. Bugs can be reported as issues, security vulnerabilities by email (see [SECURITY.md](SECURITY.md)). For new functions, adapted versions, data and support, see [SUPPORT.md](SUPPORT.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Loine is developed exclusively by casaGeo Data + Services GmbH and does not accept external contributions; pull requests are closed without review. Please send bug reports and security vulnerabilities by email to info@casageo.de (see [SUPPORT.md](SUPPORT.md) and [SECURITY.md](SECURITY.md)). For new functions, adapted versions, data and support, see [SUPPORT.md](SUPPORT.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Use of AI
 

@@ -5,6 +5,7 @@ All changes to the Loine functions. The Loine version changes only when the func
 ## Unreleased
 
 - `install/loine_admin.sql`: `loine_admin.terminate_sessions()` disconnected all client sessions of the server, including its own and those of other databases, because PostgreSQL could evaluate `pg_terminate_backend()` before the other conditions. It now selects the other sessions of the current database first and disconnects only those. The functions are unchanged; the Loine version stays 3.0.5.
+- Bug reports go by email to info@casageo.de instead of GitHub issues (README, SUPPORT.md, CONTRIBUTING.md, sample, issue template removed).
 
 ## 3.0.5 – 2026-12-04
 

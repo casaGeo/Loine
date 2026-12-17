@@ -31,7 +31,7 @@ Check that everything works with the self-test. It calls every function with the
 psql -h localhost -U postgres -d mydb -f sample/windhoek_test.sql
 ```
 
-If a check fails, psql ends with exit code 3; please include the output in a bug report. Then run the queries in [`windhoek_examples.sql`](windhoek_examples.sql).
+If a check fails, psql ends with exit code 3; please send the output with your bug report to info@casageo.de (see [SUPPORT.md](../SUPPORT.md#reporting-a-bug)). Then run the queries in [`windhoek_examples.sql`](windhoek_examples.sql).
 
 ## Limits
 

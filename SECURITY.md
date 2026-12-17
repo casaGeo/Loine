@@ -10,7 +10,7 @@ SELECT * FROM pgr.loine_info();
 
 ## Reporting a vulnerability
 
-Please do **not** report security vulnerabilities in public issues.
+Please do **not** report security vulnerabilities in public, for example in GitHub issues or discussions.
 
 Send a description to **info@casageo.de** with the subject "Loine security". Include the Loine version, the PostgreSQL, PostGIS and pgRouting versions, and the steps or SQL statements that show the problem.
 

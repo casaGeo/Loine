@@ -177,7 +177,7 @@ SELECT (SELECT version FROM pgr.loine_info())                              AS lo
        COUNT(*) FILTER (WHERE result = 'PASS') || ' of ' || COUNT(*) || ' passed' AS summary,
        CASE WHEN COUNT(*) FILTER (WHERE result = 'FAIL') = 0
                 THEN 'Loine works with the sample data.'
-            ELSE 'Some checks failed; please include this output in a bug report.' END AS conclusion
+            ELSE 'Some checks failed; please send this output to info@casageo.de.' END AS conclusion
 FROM loine_selftest;
 
 -- psql ends with exit code 3 when a check failed, for use in scripts
