@@ -689,10 +689,14 @@ CREATE OR REPLACE FUNCTION loine_admin.terminate_sessions()
     VOLATILE
 AS
 $$
+-- Select the sessions first (MATERIALIZED), then terminate them: in a single WHERE clause the planner may evaluate
+-- PG_TERMINATE_BACKEND before the other conditions and terminate every session of the server, including this one.
+WITH other AS MATERIALIZED (SELECT a.pid
+                            FROM pg_stat_activity a
+                            WHERE a.datname = CURRENT_DATABASE()
+                              AND a.pid <> PG_BACKEND_PID()
+                              AND a.backend_type = 'client backend')
 SELECT count(*)::INTEGER
-FROM pg_stat_activity a
-WHERE a.datname = CURRENT_DATABASE()
-  AND a.pid <> PG_BACKEND_PID()
-  AND a.backend_type = 'client backend'
-  AND PG_TERMINATE_BACKEND(a.pid);
+FROM other
+WHERE PG_TERMINATE_BACKEND(other.pid);
 $$;
