@@ -35,7 +35,7 @@ If a check fails, psql ends with exit code 3; please send the output with your b
 
 ## Limits
 
-The sample ends 13 to 17 km from the city centre. Up to 10 minutes by car from the centre, routes, isolines and grid cells are identical to the full Namibia delivery. For longer travel times the edge of the sample cuts off the result along the main roads. For other areas or travel times, use the full Namibia package from [casageo.de](https://www.casageo.de/de/downloads.html).
+The sample ends 13 to 17 km from the city centre. Up to 10 minutes by car from the centre, routes, isolines and grid cells are identical to the full Namibia delivery. For longer travel times the edge of the sample cuts off the result along the main roads. For other areas or travel times, use the full Namibia package from [casageo.de](https://www.casageo.de/en/downloads.html).
 
 ## Licence
 

@@ -6,7 +6,7 @@
 - [docs/tables.md](docs/tables.md): structure of the tables and requirements for your own networks
 - [Sample data](sample/README.md): Windhoek, Namibia, with example queries
 - [Loine website](https://www.casageo.de/loine.html): overview, prices and free country packages
-- [Loine installer](https://www.casageo.de/de/downloads.html): graphical installer for Linux and Windows, free to use (not open source)
+- [Loine installer](https://www.casageo.de/en/downloads.html): graphical installer for Linux and Windows, free to use (not open source)
 
 ## Reporting a bug
 

@@ -45,11 +45,11 @@ Preparing the road networks is not part of the Loine software. casaGeo provides 
 
 ## Quick start
 
-The software is in this repository. To try Loine, use the sample data for Windhoek, Namibia, in [`sample/`](sample/README.md) (about 11 MB); the commands below install it. Prepared networks of selected countries can be downloaded free of charge from the [casaGeo website](https://www.casageo.de/de/downloads.html); current networks, further countries and HERE networks are delivered by casaGeo (see [Contact](#contact)). For a country package, replace the file name and the schema `pgr_20261015` with those of the package.
+The software is in this repository. To try Loine, use the sample data for Windhoek, Namibia, in [`sample/`](sample/README.md) (about 11 MB); the commands below install it. Prepared networks of selected countries can be downloaded free of charge from the [casaGeo website](https://www.casageo.de/en/downloads.html); current networks, further countries and HERE networks are delivered by casaGeo (see [Contact](#contact)). For a country package, replace the file name and the schema `pgr_20261015` with those of the package.
 
 A new delivery is installed next to the running installation `pgr`, tested and then switched to `pgr`, so applications keep working during the installation.
 
-**Loine installer:** for Linux and Windows, casaGeo provides a graphical installer that guides you through these steps and loads the data into an existing PostgreSQL database. It can be downloaded from the [casaGeo website](https://www.casageo.de/de/downloads.html) and is free to use, but not open source; it is not covered by the AGPL of this repository. The steps below do the same with `psql` and `pg_restore`, for example for automated deployments.
+**Loine installer:** for Linux and Windows, casaGeo provides a graphical installer that guides you through these steps and loads the data into an existing PostgreSQL database. It can be downloaded from the [casaGeo website](https://www.casageo.de/en/downloads.html) and is free to use, but not open source; it is not covered by the AGPL of this repository. The steps below do the same with `psql` and `pg_restore`, for example for automated deployments.
 
 Prepare the database (once, and again with every new Loine version):
 
