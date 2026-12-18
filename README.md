@@ -2,7 +2,7 @@
 
 **Routing, isolines and cost matrices directly in your PostgreSQL database.**
 
-Website: [www.casageo.de/loine.html](https://www.casageo.de/loine.html) – data preparation, support and commercial licenses
+Website: [www.casageo.de/en/loine.html](https://www.casageo.de/en/loine.html) – data preparation, support and commercial licenses
 
 Loine delivers a ready-to-use road network for PostgreSQL/PostGIS together with a set of SQL functions for routing and reachability analysis. Install it in your own database and run routes, isolines, reachable grid cells and cost matrices with plain SQL – no external routing service, no API limits, no data leaving your infrastructure.
 
@@ -188,7 +188,7 @@ All objects are created in the schema `pgr`, except the administration of comple
 - [sample/README.md](sample/README.md): sample data for Windhoek, installation, self-test, limits and licence
 - [CHANGELOG.md](CHANGELOG.md): changes per version
 - `functions/`: one file per function; the comments in the files describe what each function does
-- [Loine website](https://www.casageo.de/loine.html): data preparation, support and commercial licenses
+- [Loine website](https://www.casageo.de/en/loine.html): data preparation, support and commercial licenses
 
 ## Contributions
 
